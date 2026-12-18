@@ -1,0 +1,15 @@
+[Unit]
+Description=myapp NodeJS service
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/myapp
+ExecStart=/usr/bin/env node /opt/myapp/index.js
+Restart=always
+RestartSec=2
+KillSignal=SIGINT
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
