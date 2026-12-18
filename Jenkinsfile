@@ -22,9 +22,11 @@ pipeline {
                     steps {
                         sh '''
                             $SCP app.tgz $TARGET:/tmp/
+                            $SSH $TARGET "command -v node || (curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt-get install -y nodejs)"
                             $SSH $TARGET "sudo mkdir -p /opt/myapp && sudo tar xzf /tmp/app.tgz -C /opt/myapp &&
                               sudo cp /opt/myapp/deploy/myapp.service /etc/systemd/system/ &&
-                              sudo systemctl daemon-reload && sudo systemctl enable myapp && sudo systemctl restart myapp"
+                              sudo systemctl daemon-reload && sudo systemctl enable myapp && sudo systemctl reset-failed myapp && sudo systemctl restart myapp &&
+                              sleep 3 && systemctl is-active myapp"
                         '''
                     }
                 }
