@@ -5,7 +5,7 @@ pipeline {
         SCP    = 'scp -o StrictHostKeyChecking=no'
         TARGET = 'laborant@target'
         DOCKER = 'laborant@docker'
-        K8S    = 'laborant@k8s'
+        K8S    = 'laborant@kubernetes'
     }
     stages {
         stage('Install') { steps { sh 'npm ci' } }
@@ -43,7 +43,7 @@ pipeline {
         stage('Kubernetes') {
             steps {
                 sh '''
-                    $SSH $DOCKER "docker save myapp:latest" | $SSH $K8S "sudo ctr -n k8s.io images import -"
+                    $SSH $DOCKER "docker save myapp:latest" | $SSH $K8S "if command -v k3s >/dev/null; then sudo k3s ctr images import -; else sudo ctr -n k8s.io images import -; fi"
                     $SCP k8s/myapp.yaml $K8S:/tmp/
                     $SSH $K8S "kubectl apply -f /tmp/myapp.yaml && kubectl rollout restart deploy/myapp &&
                       kubectl rollout status deploy/myapp --timeout=180s"
@@ -52,7 +52,7 @@ pipeline {
         }
         stage('Smoke test') {
             steps {
-                sh 'curl -fsS --retry 5 --retry-connrefused http://target:4444 && curl -fsS --retry 5 --retry-connrefused http://docker:4444'
+                sh 'curl -fsS --retry 5 --retry-connrefused http://target:4444 && curl -fsS --retry 5 --retry-connrefused http://docker:4444 && curl -fsS --retry 5 --retry-connrefused http://kubernetes:30444'
             }
         }
     }
